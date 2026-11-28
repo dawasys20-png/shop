@@ -16,10 +16,16 @@ export type ProductSpecification = {
   value: string;
 };
 
+export type SupplementFact = {
+  nutrient: string;
+  amountPerServing: string;
+  dailyValue: string;
+};
+
 export type ProductVariant = {
   id: string;
   form: string;
-  potency: string;
+  potency?: string;
   packageQuantity: string;
   portionSize?: string;
   totalServings?: string;
@@ -37,6 +43,7 @@ export type ProductVariant = {
   howToUse?: string;
   warnings?: string;
   supplementInformation?: string;
+  supplementFacts?: SupplementFact[];
   tone?: string;
   specifications?: ProductSpecification[];
 };
@@ -104,13 +111,13 @@ export function getProductVariantSlug(
   variants: ProductVariant[],
 ): string {
   const slug =
-    [variant.form, variant.potency, variant.packageQuantity]
+    [variant.form, variant.potency ?? "", variant.packageQuantity]
       .map(getCategorySlug)
       .filter(Boolean)
       .join("-") || getCategorySlug(variant.id) || "option";
   const duplicateCount = variants.filter(
     (candidate) =>
-      [candidate.form, candidate.potency, candidate.packageQuantity]
+      [candidate.form, candidate.potency ?? "", candidate.packageQuantity]
         .map(getCategorySlug)
         .filter(Boolean)
         .join("-") === slug,
@@ -119,6 +126,12 @@ export function getProductVariantSlug(
   return duplicateCount > 1
     ? `${slug}-${getCategorySlug(variant.id) || "option"}`
     : slug;
+}
+
+export function getProductVariantLabel(variant: ProductVariant): string {
+  return [variant.form, variant.potency, variant.packageQuantity]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function findProductVariant(

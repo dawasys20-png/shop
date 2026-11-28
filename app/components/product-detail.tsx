@@ -13,6 +13,7 @@ import {
   getStartingVariant,
   findProductVariant,
   getProductVariantSlug,
+  getProductVariantLabel,
   type Product,
   type ProductVariant,
 } from "../lib/products";
@@ -294,6 +295,13 @@ export function ProductDetail({
   const selectedVariant =
     variants.find(({ id }) => id === selectedVariantId) ??
     getStartingVariant(productDetails);
+  const potencyOptions = [
+    ...new Set(
+      variants
+        .filter((variant) => variant.form === selectedVariant.form)
+        .map((variant) => variant.potency ?? ""),
+    ),
+  ];
   const productImages = getVariantImages(productDetails, selectedVariant);
   const selectedImage =
     productImages.find(({ url }) => url === selectedImageUrl) ??
@@ -350,16 +358,17 @@ export function ProductDetail({
   ) {
     const candidates = variants.filter(
       (variant) =>
-        variant.form === selectedVariant.form && variant[field] === value,
+        variant.form === selectedVariant.form &&
+        (field === "potency"
+          ? variant.potency ?? ""
+          : variant.packageQuantity) === value,
     );
     const matchingCombination = candidates.find(
       (variant) =>
-        variant[
-          field === "potency" ? "packageQuantity" : "potency"
-        ] ===
-        selectedVariant[
-          field === "potency" ? "packageQuantity" : "potency"
-        ],
+        (field === "potency" ? variant.packageQuantity : variant.potency ?? "") ===
+        (field === "potency"
+          ? selectedVariant.packageQuantity
+          : selectedVariant.potency ?? ""),
     );
     const nextVariant = matchingCombination ?? candidates[0];
     if (nextVariant) chooseVariant(nextVariant);
@@ -519,8 +528,7 @@ export function ProductDetail({
           {productImages.length > 0 && (
             <div className="mt-3">
               <p className="mb-2 text-xs font-medium text-[#6B6680]">
-                Images for {selectedVariant.form} · {selectedVariant.potency} ·{" "}
-                {selectedVariant.packageQuantity}
+                Images for {getProductVariantLabel(selectedVariant)}
               </p>
               <div className="grid grid-cols-5 gap-2" aria-label="Product images">
               {productImages.map((image, index) => (
@@ -533,7 +541,7 @@ export function ProductDetail({
                   type="button"
                   key={image.publicId ?? image.url}
                   onClick={() => setSelectedImageUrl(image.url)}
-                  aria-label={`View image ${index + 1} for ${selectedVariant.form}, ${selectedVariant.potency}, ${selectedVariant.packageQuantity}`}
+                  aria-label={`View image ${index + 1} for ${getProductVariantLabel(selectedVariant)}`}
                   aria-pressed={selectedImage.url === image.url}
                 >
                   <Image
@@ -641,35 +649,33 @@ export function ProductDetail({
                   })}
               </div>
             </fieldset>
-            <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-3 p-0 text-sm text-[#1F1B2E]">
-                Potency:{" "}
-                <span className="font-semibold">{selectedVariant.potency}</span>
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {[...new Set(
-                  variants
-                    .filter((variant) => variant.form === selectedVariant.form)
-                    .map((variant) => variant.potency),
-                )]
-                  .filter(Boolean)
-                  .map((potency) => (
+            {potencyOptions.some(Boolean) && (
+              <fieldset className="m-0 border-0 p-0">
+                <legend className="mb-3 p-0 text-sm text-[#1F1B2E]">
+                  Potency:{" "}
+                  <span className="font-semibold">
+                    {selectedVariant.potency || "Not specified"}
+                  </span>
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {potencyOptions.map((potency) => (
                     <button
-                      key={potency}
+                      key={potency || "not-specified"}
                       type="button"
-                      aria-pressed={selectedVariant.potency === potency}
+                      aria-pressed={(selectedVariant.potency ?? "") === potency}
                       onClick={() => chooseVariantAttribute("potency", potency)}
                       className={`inline-flex min-w-24 items-center justify-center rounded-2xl border px-4 py-3 text-center text-[13px] font-medium transition-colors ${focusRing} ${
-                        selectedVariant.potency === potency
+                        (selectedVariant.potency ?? "") === potency
                           ? "border-[#F3E8FF] text-[#1F1B2E] shadow-[inset_0_0_0_1px_#6D28D9]"
                           : "border-[#E0D6F2] bg-white text-[#5B5675] hover:border-[#A78BFA]"
                       }`}
                     >
-                      {potency}
+                      {potency || "Not specified"}
                     </button>
                   ))}
-              </div>
-            </fieldset>
+                </div>
+              </fieldset>
+            )}
             <fieldset className="m-0 border-0 p-0">
               <legend className="mb-3 p-0 text-sm text-[#1F1B2E]">
                 Package quantity:{" "}
@@ -772,8 +778,7 @@ export function ProductDetail({
                 {formatPrice(selectedVariant.price)}
               </p>
               <p className="m-0 text-[13px] text-[#6B6680]">
-                {selectedVariant.form}, {selectedVariant.potency},{" "}
-                {selectedVariant.packageQuantity}
+                {getProductVariantLabel(selectedVariant)}
               </p>
             </div>
 
@@ -939,6 +944,45 @@ export function ProductDetail({
           ))}
         </div>
 
+        {selectedVariant.supplementFacts?.length ? (
+          <section
+            className="mt-10 overflow-hidden rounded-2xl border border-[#E9E1F5] bg-white"
+            aria-labelledby="supplement-facts-heading"
+          >
+            <h2
+              id="supplement-facts-heading"
+              className="m-0 border-b border-[#E9E1F5] bg-[#F8F4FE] px-5 py-4 text-lg font-semibold text-[#4C1D95]"
+            >
+              Supplement facts
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="text-xs text-[#6B6680]">
+                    <th className="px-5 py-3 font-medium">Nutrient</th>
+                    <th className="px-5 py-3 font-medium">Amount per serving</th>
+                    <th className="px-5 py-3 text-right font-medium">
+                      % Daily Value
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selectedVariant.supplementFacts.map((fact, index) => (
+                    <tr
+                      className="border-t border-[#EEE9F7] text-[#4A4658]"
+                      key={`${fact.nutrient}-${index}`}
+                    >
+                      <th className="px-5 py-3 font-medium">{fact.nutrient}</th>
+                      <td className="px-5 py-3">{fact.amountPerServing}</td>
+                      <td className="px-5 py-3 text-right">{fact.dailyValue}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
+
         <aside
           className="mt-6 flex min-w-0 max-w-full gap-4 rounded-2xl border border-[#ecdcae] bg-[#fbf7ea] p-6 max-[600px]:flex-col max-[600px]:gap-3"
           aria-labelledby="product-warnings-heading"
@@ -971,8 +1015,7 @@ export function ProductDetail({
           id="customer-reviews-heading"
           className="mb-8 mt-0 text-[28px] font-medium tracking-[-0.02em] text-[#1F1B2E]"
         >
-          Reviews for {selectedVariant.form} · {selectedVariant.potency} ·{" "}
-          {selectedVariant.packageQuantity}
+          Reviews for {getProductVariantLabel(selectedVariant)}
         </h2>
 
         <div className="grid grid-cols-[minmax(0,340px)_minmax(0,1fr)] items-start gap-12 border-t border-[#E9E1F5] pt-10 max-[900px]:grid-cols-1 max-[900px]:gap-8 max-[600px]:pt-8">
@@ -1076,8 +1119,7 @@ export function ProductDetail({
                 className="mb-10 grid gap-6 rounded-3xl border border-[#E9E1F5] bg-white p-6 max-[600px]:p-5"
               >
                 <h3 className="m-0 text-lg font-medium text-[#4C1D95]">
-                  Review {selectedVariant.form} · {selectedVariant.potency} ·{" "}
-                  {selectedVariant.packageQuantity}
+                  Review {getProductVariantLabel(selectedVariant)}
                 </h3>
 
                 <fieldset className="m-0 border-0 p-0">

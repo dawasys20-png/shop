@@ -18,6 +18,7 @@ import {
   getVariantImages,
   getStartingPrice,
   getStartingVariant,
+  getProductVariantLabel,
   type Product,
   type ProductVariant,
 } from "../lib/products";
@@ -237,7 +238,7 @@ function ProductEditor({
           variants: [{
             id: "option-1",
             form: "",
-            potency: "Not specified",
+            potency: "",
             packageQuantity: "",
             portionSize: "",
             totalServings: "",
@@ -254,6 +255,7 @@ function ProductEditor({
             howToUse: "",
             warnings: "",
             supplementInformation: "",
+            supplementFacts: [],
             tone: "",
             specifications: [],
           }],
@@ -289,7 +291,7 @@ function ProductEditor({
         {
           id: `option-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           form,
-          potency: "Not specified",
+          potency: "",
           packageQuantity: "",
           portionSize: "",
           totalServings: "",
@@ -307,6 +309,7 @@ function ProductEditor({
           howToUse: "",
           warnings: "",
           supplementInformation: "",
+          supplementFacts: [],
           tone: "",
           specifications: [],
         },
@@ -386,7 +389,7 @@ function ProductEditor({
     const variants = (draft.variants ?? []).map((variant) => ({
       ...variant,
       form: variant.form.trim(),
-      potency: variant.potency.trim(),
+      potency: variant.potency?.trim() || undefined,
       packageQuantity: variant.packageQuantity.trim(),
       portionSize: variant.portionSize?.trim() || undefined,
       totalServings: variant.totalServings?.trim() || undefined,
@@ -401,6 +404,11 @@ function ProductEditor({
       howToUse: variant.howToUse?.trim() || undefined,
       warnings: variant.warnings?.trim() || undefined,
       supplementInformation: variant.supplementInformation?.trim() || undefined,
+      supplementFacts: (variant.supplementFacts ?? []).map((fact) => ({
+        nutrient: fact.nutrient.trim(),
+        amountPerServing: fact.amountPerServing.trim(),
+        dailyValue: fact.dailyValue.trim(),
+      })),
       tone: variant.tone?.trim() || undefined,
       specifications: (variant.specifications ?? [])
         .map(({ key, value }) => ({ key: key.trim(), value: value.trim() }))
@@ -409,9 +417,8 @@ function ProductEditor({
     if (
       variants.length === 0 ||
       variants.some(
-        ({ form, potency, packageQuantity, price }) =>
+        ({ form, packageQuantity, price }) =>
           !form ||
-          !potency ||
           !packageQuantity ||
           !Number.isFinite(price) ||
           price < 0,
@@ -434,6 +441,24 @@ function ProductEditor({
       )
     ) {
       setError("Complete both the name and value for each specification.");
+      return;
+    }
+    if (
+      variants.some(
+        ({ supplementFacts }) =>
+          (supplementFacts?.length ?? 0) > 30 ||
+          (supplementFacts ?? []).some(
+            ({ nutrient, amountPerServing, dailyValue }) =>
+              !nutrient ||
+              nutrient.length > 100 ||
+              !amountPerServing ||
+              amountPerServing.length > 100 ||
+              !dailyValue ||
+              dailyValue.length > 50,
+          ),
+      )
+    ) {
+      setError("Complete each supplement fact and keep it within the listed field limits.");
       return;
     }
     if (
@@ -537,7 +562,7 @@ function ProductEditor({
               Product forms and combinations
             </h3>
             <p className="mb-0 mt-1 text-[13px] text-[#6B6680]">
-              Group combinations by product form. Each potency and package combination keeps its own price and details.
+              Group combinations by product form.               Potency is optional. Each package combination keeps its own price and details.
             </p>
           </div>
           <button
@@ -594,13 +619,12 @@ function ProductEditor({
               <legend className="px-2 text-[13px] font-semibold text-[#6D28D9]">
                 Combination {combinationIndex + 1}
               </legend>
-              <Field label="Potency">
+              <Field label="Potency (optional)">
                 <input
                   className={inputClass}
-                  required
-                  value={variant.potency}
+                  value={variant.potency ?? ""}
                   onChange={(event) => updateVariant(index, "potency", event.target.value)}
-                  placeholder="Label value or Not specified"
+                  placeholder="e.g. 500 mg"
                 />
               </Field>
               <Field label="Package quantity">
@@ -771,6 +795,110 @@ function ProductEditor({
                   }
                 />
               </Field>
+              <div className="col-span-full grid gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="m-0 text-sm font-semibold text-[#4C1D95]">
+                      Supplement facts
+                    </h4>
+                    <p className="mb-0 mt-1 text-xs font-normal text-[#77728A]">
+                      Add nutrient amounts and their % Daily Value for one serving.
+                    </p>
+                  </div>
+                  <button
+                    className={secondaryButton}
+                    type="button"
+                    disabled={(variant.supplementFacts?.length ?? 0) >= 30}
+                    onClick={() =>
+                      updateVariant(index, "supplementFacts", [
+                        ...(variant.supplementFacts ?? []),
+                        { nutrient: "", amountPerServing: "", dailyValue: "" },
+                      ])
+                    }
+                  >
+                    Add supplement fact
+                  </button>
+                </div>
+                {(variant.supplementFacts ?? []).map((fact, factIndex) => (
+                  <div
+                    className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3 max-[700px]:grid-cols-1"
+                    key={`${variant.id}-fact-${factIndex}`}
+                  >
+                    <Field label="Nutrient">
+                      <input
+                        className={inputClass}
+                        maxLength={100}
+                        value={fact.nutrient}
+                        onChange={(event) =>
+                          updateVariant(
+                            index,
+                            "supplementFacts",
+                            (variant.supplementFacts ?? []).map((item, itemIndex) =>
+                              itemIndex === factIndex
+                                ? { ...item, nutrient: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                        placeholder="e.g. Vitamin C"
+                      />
+                    </Field>
+                    <Field label="Amount per serving">
+                      <input
+                        className={inputClass}
+                        maxLength={100}
+                        value={fact.amountPerServing}
+                        onChange={(event) =>
+                          updateVariant(
+                            index,
+                            "supplementFacts",
+                            (variant.supplementFacts ?? []).map((item, itemIndex) =>
+                              itemIndex === factIndex
+                                ? { ...item, amountPerServing: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                        placeholder="e.g. 500 mg"
+                      />
+                    </Field>
+                    <Field label="% Daily Value">
+                      <input
+                        className={inputClass}
+                        maxLength={50}
+                        value={fact.dailyValue}
+                        onChange={(event) =>
+                          updateVariant(
+                            index,
+                            "supplementFacts",
+                            (variant.supplementFacts ?? []).map((item, itemIndex) =>
+                              itemIndex === factIndex
+                                ? { ...item, dailyValue: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                        placeholder="e.g. 100% or †"
+                      />
+                    </Field>
+                    <button
+                      className={dangerButton}
+                      type="button"
+                      onClick={() =>
+                        updateVariant(
+                          index,
+                          "supplementFacts",
+                          (variant.supplementFacts ?? []).filter(
+                            (_, itemIndex) => itemIndex !== factIndex,
+                          ),
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
               <Field label="Image description" full>
                 <input
                   className={inputClass}
@@ -872,7 +1000,7 @@ function ProductEditor({
                   }}
                 />
                 <span className="text-xs font-normal text-[#77728A]">
-                  These images are shown when this form, potency, and package are selected.
+                  These images are shown for this form and package option.
                 </span>
                 {!!variant.images?.length && (
                   <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0 sm:grid-cols-5">
@@ -1213,7 +1341,7 @@ function OrderEditor({
                   >
                     {purchaseOptions.map((variant) => (
                       <option value={variant.id} key={variant.id}>
-                        {variant.form} · {variant.potency} · {variant.packageQuantity} · {formatPrice(variant.price)}
+                        {getProductVariantLabel(variant)} · {formatPrice(variant.price)}
                       </option>
                     ))}
                   </select>

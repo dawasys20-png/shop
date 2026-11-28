@@ -25,14 +25,30 @@ function isProduct(value: unknown): value is Product {
       isRecord(variant) &&
       typeof variant.id === "string" &&
       typeof variant.form === "string" &&
-      typeof variant.potency === "string" &&
+      (variant.potency === undefined || typeof variant.potency === "string") &&
       typeof variant.packageQuantity === "string" &&
       typeof variant.price === "number" &&
       Number.isFinite(variant.price) &&
       Array.isArray(variant.images) &&
       variant.images.every(
         (image) => isRecord(image) && typeof image.url === "string",
-      ),
+      ) &&
+      (variant.supplementFacts === undefined ||
+        (Array.isArray(variant.supplementFacts) &&
+          variant.supplementFacts.length <= 30 &&
+          variant.supplementFacts.every(
+            (fact) =>
+              isRecord(fact) &&
+              typeof fact.nutrient === "string" &&
+              fact.nutrient.trim().length > 0 &&
+              fact.nutrient.length <= 100 &&
+              typeof fact.amountPerServing === "string" &&
+              fact.amountPerServing.trim().length > 0 &&
+              fact.amountPerServing.length <= 100 &&
+              typeof fact.dailyValue === "string" &&
+              fact.dailyValue.trim().length > 0 &&
+              fact.dailyValue.length <= 50,
+          ))),
   );
 }
 

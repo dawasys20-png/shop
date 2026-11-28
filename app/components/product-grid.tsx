@@ -7,6 +7,7 @@ import { useCart } from "./cart-context";
 import {
   getProductVariants,
   getProductVariantSlug,
+  getProductVariantLabel,
   getVariantImages,
   type Product,
 } from "../lib/products";
@@ -101,7 +102,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
             >
               <Link
                 href={detailHref}
-                aria-label={`View ${product.name}, ${variant.form}, ${variant.potency}, ${variant.packageQuantity}`}
+                aria-label={`View ${product.name}, ${getProductVariantLabel(variant)}`}
                 className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6D28D9]"
               >
                 <Image
@@ -134,7 +135,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
                     1600,
                   );
                 }}
-                aria-label={`Add ${product.name}, ${variant.form}, ${variant.potency}, ${variant.packageQuantity} to bag`}
+                aria-label={`Add ${product.name}, ${getProductVariantLabel(variant)} to bag`}
               >
                 <span className="max-md:hidden">
                   {added ? "Added" : "Add to bag"}
@@ -163,7 +164,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
               </button>
 
               <span className="sr-only" role="status">
-                {added ? `${product.name}, ${variant.form}, ${variant.potency}, ${variant.packageQuantity} added to bag` : ""}
+                {added ? `${product.name}, ${getProductVariantLabel(variant)} added to bag` : ""}
               </span>
             </div>
 
@@ -195,7 +196,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
                 )}
 
                 <p className="mb-0 line-clamp-2 text-[12px] leading-5 text-[#6B6680] sm:text-[13px]">
-                  {variant.form} · {variant.potency} · {variant.packageQuantity}
+                  {getProductVariantLabel(variant)}
                 </p>
               </Link>
 
