@@ -3,7 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { formatPrice, FREE_DELIVERY_THRESHOLD } from "../lib/currency";
 import { apiRequest } from "../lib/api";
 import {
@@ -188,6 +194,8 @@ export function ProductDetail({
 }) {
   const [quantity, setQuantity] = useState(1);
   const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
+  const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
+  const [zoomPosition, setZoomPosition] = useState({ x: 50, y: 50 });
   const [added, setAdded] = useState(false);
   const addedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
@@ -325,6 +333,7 @@ export function ProductDetail({
   function chooseVariant(variant: ProductVariant) {
     if (variant.id !== selectedVariant.id) {
       setSelectedImageUrl(null);
+      setZoomedImageUrl(null);
       setReviewOpen(false);
       setReviewSent(false);
       setReviewSubmitError("");
@@ -378,6 +387,14 @@ export function ProductDetail({
     relatedProductsRef.current?.scrollBy({
       left: direction * 300,
       behavior: "smooth",
+    });
+  }
+
+  function updateZoomPosition(event: ReactPointerEvent<HTMLButtonElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    setZoomPosition({
+      x: ((event.clientX - bounds.left) / bounds.width) * 100,
+      y: ((event.clientY - bounds.top) / bounds.height) * 100,
     });
   }
 
@@ -509,13 +526,64 @@ export function ProductDetail({
       <section className="grid min-w-0 grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start gap-14 max-[1100px]:gap-10 max-[900px]:grid-cols-1 max-[900px]:gap-8">
         {/* Image */}
         <div className={`min-[901px]:sticky min-[901px]:top-28 ${selectedVariant.tone ?? ""}`}>
-          <div className="relative aspect-[0.93] overflow-hidden rounded-3xl bg-[#F3E8FF]">
+          <button
+            type="button"
+            className={`group relative block aspect-[0.93] w-full overflow-hidden rounded-3xl bg-[#F3E8FF] text-left ${
+              zoomedImageUrl === selectedImage.url
+                ? "cursor-zoom-out"
+                : "cursor-zoom-in"
+            }`}
+            aria-label={
+              zoomedImageUrl === selectedImage.url
+                ? "Zoom out of product image"
+                : "Zoom in on product image"
+            }
+            aria-pressed={zoomedImageUrl === selectedImage.url}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") {
+                updateZoomPosition(event);
+                setZoomedImageUrl(selectedImage.url);
+              }
+            }}
+            onPointerMove={(event) => {
+              if (event.pointerType === "mouse" || zoomedImageUrl === selectedImage.url) {
+                updateZoomPosition(event);
+              }
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") {
+                setZoomedImageUrl(null);
+              }
+            }}
+            onPointerDown={(event) => {
+              if (event.pointerType === "touch") {
+                updateZoomPosition(event);
+                setZoomedImageUrl((current) =>
+                  current === selectedImage.url ? null : selectedImage.url,
+                );
+              }
+            }}
+            onClick={(event) => {
+              if (event.detail === 0) {
+                setZoomedImageUrl((current) =>
+                  current === selectedImage.url ? null : selectedImage.url,
+                );
+              }
+            }}
+          >
             <Image
               src={selectedImage.url}
               alt={selectedVariant.alt ?? ""}
               fill
               sizes="(max-width: 900px) 100vw, 52vw"
-              className="object-cover"
+              className={`pointer-events-none object-cover ${
+                zoomedImageUrl === selectedImage.url
+                  ? "scale-200"
+                  : "scale-100"
+              } transition-transform duration-300 ease-out motion-reduce:transition-none`}
+              style={{
+                transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`,
+              }}
               unoptimized
               priority
             />
@@ -524,7 +592,11 @@ export function ProductDetail({
                 {selectedVariant.tag}
               </span>
             )}
-          </div>
+            <span className="pointer-events-none absolute bottom-4 right-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-[#4C1D95] opacity-100 shadow-sm transition-opacity group-hover:opacity-0">
+              <span className="hidden sm:inline">Hover to zoom</span>
+              <span className="sm:hidden">Tap to zoom</span>
+            </span>
+          </button>
           {productImages.length > 0 && (
             <div className="mt-3">
               <p className="mb-2 text-xs font-medium text-[#6B6680]">
@@ -540,7 +612,10 @@ export function ProductDetail({
                   }`}
                   type="button"
                   key={image.publicId ?? image.url}
-                  onClick={() => setSelectedImageUrl(image.url)}
+                  onClick={() => {
+                    setSelectedImageUrl(image.url);
+                    setZoomedImageUrl(null);
+                  }}
                   aria-label={`View image ${index + 1} for ${getProductVariantLabel(selectedVariant)}`}
                   aria-pressed={selectedImage.url === image.url}
                 >
