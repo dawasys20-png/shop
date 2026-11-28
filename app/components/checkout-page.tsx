@@ -7,7 +7,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { formatPrice, FREE_DELIVERY_THRESHOLD } from "../lib/currency";
 import { apiRequest } from "../lib/api";
 import type { CheckoutContact, PaymentMethod } from "../lib/orders";
-import { getVariantImages } from "../lib/products";
+import {
+  getProductVariantLabel,
+  getVariantImages,
+} from "../lib/products";
 import { useCart } from "./cart-context";
 
 /*
@@ -326,7 +329,7 @@ export function CheckoutPage() {
                       {product.name}
                     </strong>
                     <span className="text-xs text-[#6B6680]">
-                      {variant.form} · {variant.potency} · {variant.packageQuantity}
+                      {getProductVariantLabel(variant)}
                     </span>
                     <span className="text-xs text-[#6B6680]">Qty {quantity}</span>
                   </div>

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiRequest } from "../lib/api";
 import { formatPrice } from "../lib/currency";
 import {
+  getProductVariantLabel,
   getProductVariantSlug,
   getProductVariants,
   getStartingVariant,
@@ -373,13 +374,7 @@ export function ShoppingAssistant() {
                               </span>
 
                               <span className="mt-1 block truncate text-[11px] text-[#82768F]">
-                                {[
-                                  variant.form,
-                                  variant.potency,
-                                  variant.packageQuantity,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
+                                {getProductVariantLabel(variant)}
                               </span>
 
                               <span className="mt-2 block text-[14px] font-bold text-[#4C1D95]">

@@ -62,12 +62,13 @@ function isProduct(value: unknown): value is Product {
       "supplementInformation",
       "tone",
       "bestBefore",
+      "potency",
     ];
     return (
       typeof option.id === "string" &&
       option.id.length > 0 &&
       typeof option.form === "string" &&
-      typeof option.potency === "string" &&
+      (option.potency === undefined || typeof option.potency === "string") &&
       typeof option.packageQuantity === "string" &&
       typeof option.price === "number" &&
       Number.isFinite(option.price) &&
@@ -100,6 +101,26 @@ function isProduct(value: unknown): value is Product {
               "value" in specification &&
               typeof specification.value === "string" &&
               specification.value.length <= 1000,
+          ))) &&
+      (option.supplementFacts === undefined ||
+        (Array.isArray(option.supplementFacts) &&
+          option.supplementFacts.length <= 30 &&
+          option.supplementFacts.every(
+            (fact) =>
+              typeof fact === "object" &&
+              fact !== null &&
+              "nutrient" in fact &&
+              typeof fact.nutrient === "string" &&
+              fact.nutrient.trim().length > 0 &&
+              fact.nutrient.length <= 100 &&
+              "amountPerServing" in fact &&
+              typeof fact.amountPerServing === "string" &&
+              fact.amountPerServing.trim().length > 0 &&
+              fact.amountPerServing.length <= 100 &&
+              "dailyValue" in fact &&
+              typeof fact.dailyValue === "string" &&
+              fact.dailyValue.trim().length > 0 &&
+              fact.dailyValue.length <= 50,
           ))) &&
       Array.isArray(option.images) &&
       option.images.length > 0 &&

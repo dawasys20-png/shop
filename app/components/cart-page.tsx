@@ -3,7 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { formatPrice, FREE_DELIVERY_THRESHOLD } from "../lib/currency";
-import { getVariantImages } from "../lib/products";
+import {
+  getProductVariantLabel,
+  getVariantImages,
+} from "../lib/products";
 import { useCart } from "./cart-context";
 
 /*
@@ -148,7 +151,7 @@ export function CartPage() {
                     </p>
                   )}
                   <p className="mb-0 mt-1.5 text-[13px] text-[#6B6680]">
-                    {variant.form} · {variant.potency} · {variant.packageQuantity}
+                    {getProductVariantLabel(variant)}
                   </p>
 
                   <div className="mt-4 flex flex-wrap items-center gap-4">
