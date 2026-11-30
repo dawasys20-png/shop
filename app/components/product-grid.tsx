@@ -108,9 +108,12 @@ export function ProductGrid({ products }: { products: Product[] }) {
                 <Image
                   src={image}
                   alt={variant.alt ?? ""}
-                  fill
+                  width={500}
+                  height={500}
+                  priority={productOptions.length <= 4}
+                  quality={90}
                   sizes="(max-width: 600px) 50vw, (max-width: 1200px) 33vw, 25vw"
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.53] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   unoptimized
                 />
               </Link>
