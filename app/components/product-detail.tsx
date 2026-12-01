@@ -712,11 +712,11 @@ export function ProductDetail({
                             alt=""
                             width={52}
                             height={52}
-                            className="h-[52px] w-[52px] rounded object-cover"
+                            className="h-[52px] w-[52px] rounded object-contain"
                             unoptimized
                           />
                         )}
-                        <span className="text-[13px] font-mediun text-[#1F1B2E]">
+                        <span className="text-[13px] font-medium text-[#1F1B2E]">
                           {form}
                         </span>
                       </button>

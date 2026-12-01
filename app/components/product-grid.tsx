@@ -29,7 +29,8 @@ const addButtonIdle =
   "bg-[#20A800] text-white hover:bg-[#2FC106] md:translate-y-2 md:bg-[#20A800] md:text-white md:opacity-0 md:shadow-sm md:hover:bg-[#2FC106] md:hover:text-white md:group-hover:translate-y-0 md:group-hover:opacity-100 md:focus-visible:translate-y-0 md:focus-visible:opacity-100 [@media(hover:none)]:md:translate-y-0 [@media(hover:none)]:md:bg-[#20A800] [@media(hover:none)]:md:text-[#0B1F05] [@media(hover:none)]:md:opacity-100";
 
 // Stays visible briefly after an item is added
-const addButtonAdded = "bg-[#4C1D95] text-white md:translate-y-0 md:opacity-100";
+const addButtonAdded =
+  "bg-[#4C1D95] text-white md:translate-y-0 md:opacity-100";
 
 export function ProductGrid({ products }: { products: Product[] }) {
   const { addToCart } = useCart();
@@ -45,25 +46,28 @@ export function ProductGrid({ products }: { products: Product[] }) {
 
   useEffect(() => () => clearTimeout(resetTimer.current), []);
 
-  const currentProducts = catalogReady && !loadError
-    ? products.flatMap((product) => {
-        const currentProduct = catalogProducts.find(
-          ({ id }) => id === product.id,
-        );
-        if (!currentProduct) return [];
-        const visibleVariantIds = new Set(
-          getProductVariants(product).map(({ id }) => id),
-        );
-        return [{
-          ...currentProduct,
-          variants: getProductVariants(currentProduct).filter(({ id }) =>
-            visibleVariantIds.has(id),
-          ),
-        }];
-      })
-    : products;
+  const currentProducts =
+    catalogReady && !loadError
+      ? products.flatMap((product) => {
+          const currentProduct = catalogProducts.find(
+            ({ id }) => id === product.id,
+          );
+          if (!currentProduct) return [];
+          const visibleVariantIds = new Set(
+            getProductVariants(product).map(({ id }) => id),
+          );
+          return [
+            {
+              ...currentProduct,
+              variants: getProductVariants(currentProduct).filter(({ id }) =>
+                visibleVariantIds.has(id),
+              ),
+            },
+          ];
+        })
+      : products;
   const productOptions = currentProducts.flatMap((product) =>
-      getProductVariants(product).map((variant) => ({ product, variant })),
+    getProductVariants(product).map((variant) => ({ product, variant })),
   );
 
   if (productOptions.length === 0) {
@@ -133,10 +137,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
                   addToCart(product, 1, variant.id);
                   setAddedId(optionKey);
                   clearTimeout(resetTimer.current);
-                  resetTimer.current = setTimeout(
-                    () => setAddedId(null),
-                    1600,
-                  );
+                  resetTimer.current = setTimeout(() => setAddedId(null), 1600);
                 }}
                 aria-label={`Add ${product.name}, ${getProductVariantLabel(variant)} to bag`}
               >
@@ -167,7 +168,9 @@ export function ProductGrid({ products }: { products: Product[] }) {
               </button>
 
               <span className="sr-only" role="status">
-                {added ? `${product.name}, ${getProductVariantLabel(variant)} added to bag` : ""}
+                {added
+                  ? `${product.name}, ${getProductVariantLabel(variant)} added to bag`
+                  : ""}
               </span>
             </div>
 
@@ -177,7 +180,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
                 href={detailHref}
                 className="group/name block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6D28D9]"
               >
-                <h3 className="mb-1 text-[16px] font-medium leading-snug text-[#333333] transition-colors group/name-hover:text-[#6D28D9] sm:text-[16px]">
+                <h3 className="mb-1 truncate text-[16px] font-medium leading-snug text-[#333333] transition-colors group-hover/name:text-[#6D28D9] sm:text-[16px]">
                   {product.name}
                 </h3>
 
@@ -187,12 +190,18 @@ export function ProductGrid({ products }: { products: Product[] }) {
                     role="img"
                     aria-label={`Rated ${rating.toFixed(1)} out of 5`}
                   >
-                    <span aria-hidden="true" className="text-[#20A800] text-[20px]">
+                    <span
+                      aria-hidden="true"
+                      className="text-[#20A800] text-[20px]"
+                    >
                       {Array.from({ length: 5 }, (_, index) =>
                         index < Math.round(rating) ? "★" : "☆",
                       ).join("")}
                     </span>
-                    <span className="text-[#6B6680] text-[12px]" aria-hidden="true">
+                    <span
+                      className="text-[#6B6680] text-[12px]"
+                      aria-hidden="true"
+                    >
                       {rating.toFixed(1)}
                     </span>
                   </span>
